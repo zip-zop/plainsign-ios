@@ -3,8 +3,14 @@ import VisionKit
 import UIKit
 
 struct ScannerView: UIViewControllerRepresentable {
-    static var isSupported: Bool { VNDocumentCameraViewController.isSupported }
-    let completion: (Result<Data, Error>) -> Void
+    static var isSupported: Bool {
+        #if targetEnvironment(simulator)
+        false
+        #else
+        VNDocumentCameraViewController.isSupported
+        #endif
+    }
+    let completion: (Result<VNDocumentCameraScan, Error>) -> Void
     let cancel: () -> Void
     func makeUIViewController(context: Context) -> VNDocumentCameraViewController {
         let controller = VNDocumentCameraViewController()
@@ -16,20 +22,22 @@ struct ScannerView: UIViewControllerRepresentable {
     // VisionKit's delegate predates concurrency annotations; its UI callbacks run on the main thread.
     @MainActor final class Coordinator: NSObject, @preconcurrency VNDocumentCameraViewControllerDelegate {
         let parent: ScannerView
+        private var finished = false
         init(_ parent: ScannerView) { self.parent = parent }
-        func documentCameraViewControllerDidCancel(_ controller: VNDocumentCameraViewController) { parent.cancel() }
-        func documentCameraViewController(_ controller: VNDocumentCameraViewController, didFailWithError error: Error) { parent.completion(.failure(error)) }
+        func documentCameraViewControllerDidCancel(_ controller: VNDocumentCameraViewController) {
+            guard !finished else { return }
+            finished = true
+            parent.cancel()
+        }
+        func documentCameraViewController(_ controller: VNDocumentCameraViewController, didFailWithError error: Error) {
+            guard !finished else { return }
+            finished = true
+            parent.completion(.failure(error))
+        }
         func documentCameraViewController(_ controller: VNDocumentCameraViewController, didFinishWith scan: VNDocumentCameraScan) {
-            let renderer = UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 612, height: 792))
-            let data = renderer.pdfData { ctx in
-                for index in 0..<scan.pageCount {
-                    let image = scan.imageOfPage(at: index)
-                    let bounds = CGRect(origin: .zero, size: image.size)
-                    ctx.beginPage(withBounds: bounds, pageInfo: [:])
-                    image.draw(in: bounds)
-                }
-            }
-            parent.completion(.success(data))
+            guard !finished else { return }
+            finished = true
+            parent.completion(.success(scan))
         }
     }
 }
