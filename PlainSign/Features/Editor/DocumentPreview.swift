@@ -31,6 +31,9 @@ struct DocumentPreview: View {
                                widthFraction: widthFraction, suggestions: showSuggestions ? suggestions : [],
                                suggestionColor: suggestionColor, onError: report)
                     .allowsHitTesting(!isExporting)
+                    .safeAreaInset(edge: .top, spacing: 0) {
+                        signingToolbar
+                    }
                     .safeAreaInset(edge: .bottom) {
                         if signature != nil { signingControls }
                     }
@@ -44,18 +47,6 @@ struct DocumentPreview: View {
         .navigationTitle("Document")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button(signature == nil ? "Sign" : "Redraw", systemImage: "signature") {
-                    if document?.allowsCommenting == true {
-                        showingSignature = true
-                    } else {
-                        report(SigningError.protectedDocument)
-                    }
-                }
-                .disabled(document == nil || isExporting)
-            }
-        }
         .task { await loadDocument() }
         .task(id: signature != nil && showSuggestions) { await findSuggestions() }
         .onDisappear { exportTask?.cancel() }
@@ -88,6 +79,46 @@ struct DocumentPreview: View {
         } message: { Text(error ?? "") }
     }
 
+    private var signingToolbar: some View {
+        HStack(spacing: 12) {
+            Text("Fill & Sign")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.secondary)
+            Spacer(minLength: 8)
+            Button {
+                beginSignatureCapture()
+            } label: {
+                Label(signature == nil ? "Signature" : "Redraw", systemImage: "signature")
+            }
+            .disabled(isExporting)
+
+            Menu {
+                Toggle("Highlight signature areas", isOn: $showSuggestions)
+                Picker("Highlight color", selection: $suggestionColorHex) {
+                    Text("Yellow").tag("FFD43B")
+                    Text("Blue").tag("69B5FF")
+                    Text("Green").tag("69D99A")
+                    Text("Pink").tag("FF8FBB")
+                    Text("Purple").tag("C9A0FF")
+                }
+                .disabled(!showSuggestions)
+            } label: {
+                Label("Signature highlights", systemImage: "highlighter")
+                    .labelStyle(.iconOnly)
+            }
+            .accessibilityLabel("Signature highlights")
+            .disabled(isExporting)
+        }
+        .padding(.horizontal)
+        .padding(.vertical, 8)
+        .background(.bar)
+        .overlay(alignment: .bottom) {
+            Rectangle()
+                .fill(.quaternary)
+                .frame(height: 0.5)
+        }
+    }
+
     private var signingControls: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top) {
@@ -95,21 +126,6 @@ struct DocumentPreview: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                Menu {
-                    Toggle("Highlight signature areas", isOn: $showSuggestions)
-                    Picker("Highlight color", selection: $suggestionColorHex) {
-                        Text("Yellow").tag("FFD43B")
-                        Text("Blue").tag("69B5FF")
-                        Text("Green").tag("69D99A")
-                        Text("Pink").tag("FF8FBB")
-                        Text("Purple").tag("C9A0FF")
-                    }
-                    .disabled(!showSuggestions)
-                } label: {
-                    Label("Signature highlights", systemImage: "highlighter")
-                        .labelStyle(.iconOnly)
-                }
-                .disabled(isExporting)
             }
             if placement != nil {
                 HStack {
@@ -136,6 +152,14 @@ struct DocumentPreview: View {
         }
         .padding()
         .background(.bar)
+    }
+
+    private func beginSignatureCapture() {
+        guard document?.allowsCommenting == true else {
+            report(SigningError.protectedDocument)
+            return
+        }
+        showingSignature = true
     }
 
     private var placementInstruction: String {

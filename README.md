@@ -22,6 +22,6 @@ On a supported physical iPhone or iPad, the Scan button opens the camera scanner
 
 After drawing a signature, PlainSign highlights possible signature areas. Use the highlighter button to turn suggestions off or choose a color. Detection uses signature fields and English labels near lines, with on-device text recognition for image-only pages. It is approximate: suggestions can be missed or incorrect, and you can still place a signature anywhere. Highlights are not included in the exported PDF.
 
-The signing and scan-conversion flows have simulator coverage; camera capture, file protection, and the complete scan workflow still need physical-device testing. Saved or typed signatures, initials/date, flattened export, signing-event persistence, a share extension and StoreKit remain planned. No account or network service exists.
+The signing and scan-conversion flows have simulator coverage; camera capture, file protection, and the complete scan workflow still need physical-device testing. Additional fields, reusable signatures, flattened export, and a share extension are candidates for user validation, not committed scope. Signing-event persistence and StoreKit are deferred pending a demonstrated need. No account or network service exists.
 
 See docs/ROADMAP.md and docs/SECURITY.md. XcodeGen is a development-only dependency. The generated Xcode project is intentionally not committed.

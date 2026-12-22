@@ -1,5 +1,7 @@
 # Recommended product and go-to-market strategy
 
+> **Status:** This is a point-in-time strategy hypothesis from 2026-12-19, not an approved product plan. The current priorities and decisions are in [the product roadmap](../../docs/ROADMAP.md). Proposed pricing, time-to-task, preference, and conversion thresholds below have not been validated.
+
 ## Strategic choice
 
 Position PlainSign as:
